@@ -1,6 +1,7 @@
 // Pure battle simulation: no DOM, so it can be tested in node.
 import {
   UNITS, TUNING, GATE_X, NECRO_X, FIELD_W, LANE_TOP, LANE_BOTTOM, LANE_MIN_Y, LANE_MAX_Y,
+  roleOf, roleBonus, counterOf, COUNTER_DEALS, COUNTER_TAKES,
   PLAYER_UNITS, legionOwned, legionReady, legionCost, STATS, SPECIALS, SPECIAL_KEYS, TIER, owned, level, statCost, statMods, hasSpecial, specialReady, lookOf, zoneById,
   LEGION_MULT, playerRating, PERKS, PACT_ORDER, worldMul, zoneRebirth, unitRebirthOk, statNeeds, perkLock, perk, perkCost, soulMul, raiseMul, spellCooldownFor, spellCountFor, spellUnlocked, essenceGain, canRebirth,
   gateMet, bestiaryBonus, BOSS_ABILITIES, hazardsFor,
@@ -48,6 +49,8 @@ export class Battle {
     this.spellCds = {};        // Raise Dead cooldown left for each summon type (seconds)
     this.gm = gearMods(save);
     this.bb = bestiaryBonus(save);
+    this.together = roleBonus(save);       // the role bonus for the army as set
+    this.counter = counterOf(this.zone);   // the role this zone weakens, if any
     this.newFinds = [];        // enemy kinds defeated for the first time this attempt
     save.seen = save.seen || {};
     this.mines = [];           // field hazards laid by the enemy (see layMines)
@@ -222,7 +225,7 @@ export class Battle {
     const def = UNITS[type];
     let hpMul = 1, dmgMul = 1;
     const base = def.legion || type;   // a Legion shares the upgrades of its summon
-    if (def.team === 'player') { const m = statMods(this.save, base); hpMul = m.hp * (1 + this.gm.hp) * (1 + this.bb.hp); dmgMul = m.dmg * (1 + this.gm.dmg) * (1 + this.bb.dmg); }
+    if (def.team === 'player') { const m = statMods(this.save, base); hpMul = m.hp * (1 + this.gm.hp) * (1 + this.bb.hp); dmgMul = m.dmg * (1 + this.gm.dmg) * (1 + this.bb.dmg); hpMul *= this.together; dmgMul *= this.together; }
     else if (def.boss) {
       const heft = def.hp >= 850 ? 1.25 : 1;
       hpMul = (BOSS_BASE.hp * this.curve * heft) / def.hp; dmgMul = (BOSS_BASE.dmg * this.curve) / def.dmg;
@@ -243,6 +246,7 @@ export class Battle {
     if (def.fly) { u.alt = this.rand(def.alt[0], def.alt[1]); u.altNow = u.alt; u.flap = this.rand(0, 6); this.emit(def.team === 'enemy' ? 'screech' : 'squeak', def.team); }
     if (def.team === 'enemy') { const e = this.save.seen[type] || (this.save.seen[type] = {}); e.seen = true; }
     u.status = {};
+    if (def.team === 'player' && this.counter && roleOf(base) === this.counter) { u.countered = true; u.dmg *= COUNTER_DEALS; }
     // Elites: a rare, bigger and meaner enemy that drops triple souls and may carry gear.
     if (def.team === 'enemy' && !def.boss && !flat && (this.wave >= 3 || this.zoneId > 2) && this.rng() < 0.04) {
       u.elite = true; u.hp = u.maxHp = u.maxHp * 2.2; u.dmg *= 1.3;
@@ -759,6 +763,7 @@ export class Battle {
     if (target.team === 'player' && this.gm.fx.bulwark) dmg *= 0.9;
     if (target.sp && target.sp.shield) dmg *= 0.75;
     if (target.guard > 0) dmg *= 0.3;
+    if (target.countered) dmg *= COUNTER_TAKES;
     if (target.def.armor) dmg *= 1 - target.def.armor;
     if (target.sp && target.sp.granite && target.hp < target.maxHp * 0.3) dmg *= 0.5;
     const gm = this.gm;

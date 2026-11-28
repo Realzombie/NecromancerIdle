@@ -375,6 +375,11 @@ button.big.grey { background: #4a4458; color: #e8e0f0; box-shadow: 0 4px 0 #2a26
 .ustep button { font: inherit; font-weight: 700; font-size: 1.2em; min-width: 2em; height: 1.8em; border-radius: 0.45em; border: 1px solid var(--edge); background: #120d1c; color: var(--text); cursor: pointer; padding: 0 0.3em; }
 .ustep button.five { font-size: 0.95em; }
 .ustep button:disabled { opacity: 0.3; }
+.army-roles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4em; font-size: 0.75em; } .army-roles b { color: var(--gold); margin-left: 0.4em; }
+.role { padding: 0.1em 0.7em; border-radius: 999px; border: 1px solid var(--edge); opacity: 0.65; } .role.on { opacity: 1; border-color: currentColor; font-weight: 700; }
+.r-swarm { color: #a8e070; } .r-guard { color: #e8d8b0; } .r-ranged { color: #80c8ff; } .r-dread { color: #d0a0ff; }
+.army-counter { font-size: 0.72em; color: #ffb0b8; text-align: center; }
+.ucard.countered { border-color: #a04858; }
 .army-note { font-size: 0.7em; opacity: 0.65; text-align: center; padding: 0 3em; }
 
 /* ---- Result and wave choice ---- */

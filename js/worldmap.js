@@ -2,7 +2,7 @@
 // meadows, snow, ash), with rivers, bridges, forests, mountain ranges and landmarks on top. Zones you have conquered
 // burn and fall to ruin under an undead banner with glowing cracks, crows and marching dead; the next zone pulses and
 // unreached lands lie under drifting fog. Tap a zone for details and to fight.
-import { ZONES, REGIONS, UNITS, playerRating, bossAbilityNames, hazardText, zoneRebirth, waveRating, BOSS_WAVE, ENDLESS_ID, LAST_ZONE } from './data.js';
+import { ZONES, REGIONS, UNITS, counterOf, counterText, playerRating, bossAbilityNames, hazardText, zoneRebirth, waveRating, BOSS_WAVE, ENDLESS_ID, LAST_ZONE } from './data.js';
 import { zoneUnlocked, nextWave } from './sim.js';
 import { iconCanvas } from './render.js';
 
@@ -746,7 +746,7 @@ export function createWorldMap({ save, startBattle, play }) {
     const st = stateOf(z.id);
     const open = z.endless ? 1 : nextWave(save, z.id);
     if (pickedWave > open || pickedWave < 1) pickedWave = open;
-    const mine = playerRating(save), need = waveRating(z, z.endless ? 3 : pickedWave);
+    const mine = playerRating(save, z), need = waveRating(z, z.endless ? 3 : pickedWave);
     const diff = mine >= need ? 'ok' : mine >= need * 0.7 ? 'hard' : 'wall';
     panel.classList.remove('hidden');
     const boss = z.boss && UNITS[z.boss];
@@ -758,6 +758,7 @@ export function createWorldMap({ save, startBattle, play }) {
       if (st !== 'locked') lines.push('<div class="wline zrate ' + diff + '">' + (pickedWave >= BOSS_WAVE ? 'The boss' : 'Wave ' + pickedWave) + ' usually needs ' + need.toLocaleString() + ' power (you ' + mine.toLocaleString() + ')</div>');
       lines.push('<div class="wline">Boss: <b>' + boss.name + '</b> <small class="zabil">' + bossAbilityNames(boss).join(' &middot; ') + '</small></div>');
     }
+    if (st !== 'locked' && counterOf(z)) lines.push('<div class="wline zabil">' + counterText(counterOf(z)) + '</div>');
     const hz = st === 'locked' ? [] : hazardText(z);
     if (hz.length) lines.push('<div class="wline zhaz">Hazards: ' + hz.join(' &middot; ') + '</div>');
     panel.innerHTML = '<div class="wtext"><div class="wtitle">' + z.name + (st === 'cleared' ? ' (conquered, in ruins)' : '') + '</div>' + lines.join('') + '</div>';

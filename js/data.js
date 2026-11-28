@@ -125,13 +125,14 @@ export const TUNING = {
 // One smooth curve sets how strong every wave is, so there are no sudden walls. An enemy's own numbers only set its
 // shape (tough or sharp, near or far): the whole wave is scaled so its average member matches the curve.
 // The strength of each zone, fitted one life at a time to the stronger of two simulated players (zombies only, and
-// a mixed army), aiming for about 30-60 minutes of fighting a life at 1x with some defeats at the front. The jumps
+// a mixed army that
+// builds around zone counters), aiming for about 30-60 minutes of fighting a life at 1x with some defeats at the front. The jumps
 // at zones 6, 12-13 and 33 match big leaps in player power (new upgrade tiers and the like). [zone, strength]
 export const CURVE = { anchors: [
-  [1, 1], [2, 1.291], [3, 1.668], [4, 2.774], [5, 3.406], [6, 7.294], [7, 9.263], [8, 12.17], [9, 12.84], [10, 13.21],
-  [11, 14.91], [12, 34.16], [13, 91.84], [14, 94.47], [15, 103.1], [16, 110.6], [17, 124.8], [18, 143.2], [19, 167.2], [20, 172],
-  [21, 231.7], [22, 238.3], [23, 247.2], [24, 288.5], [25, 314.8], [26, 326.6], [27, 356.4], [28, 366.6], [29, 427.9], [30, 466.9],
-  [31, 545], [32, 560.6], [33, 964.3], [34, 991.9], [35, 1020], [36, 1049], [37, 1079], [38, 1259], [39, 1374], [40, 1425],
+  [1, 1], [2, 1.347], [3, 1.815], [4, 2.774], [5, 3.674], [6, 5.522], [7, 9.261], [8, 12.37], [9, 16.8], [10, 17.28],
+  [11, 17.77], [12, 26.26], [13, 78.12], [14, 80.36], [15, 82.66], [16, 85.03], [17, 89.7], [18, 137.1], [19, 160], [20, 193.2],
+  [21, 473.5], [22, 487.1], [23, 513.9], [24, 641.7], [25, 660.1], [26, 679], [27, 698.4], [28, 718.4], [29, 897], [30, 922.7],
+  [31, 1152], [32, 1195], [33, 1261], [34, 1330], [35, 1403], [36, 1443], [37, 1497], [38, 1747], [39, 1906], [40, 1961],
 ], wave: 1.07, boss: 1.1, scale: 1 };
 export function zoneStrength(id) {
   const A = CURVE.anchors;
@@ -203,6 +204,46 @@ export function armyRoster(save) {
   }
   return out;
 }
+
+// ---- Roles and counters ----
+// Every summon has a role. An army with a decent number of several roles fights better (the role bonus), and most zones
+// carry a counter that weakens one role, so no single kind of army is best everywhere.
+export const ROLES = {
+  swarm:  { name: 'Swarm',  units: ['zombie', 'hound', 'bat', 'spider'] },
+  guard:  { name: 'Guard',  units: ['skeleton', 'abomination', 'gargoyle', 'mummy', 'bonegolem'] },
+  ranged: { name: 'Ranged', units: ['archer', 'mage', 'banshee', 'drake'] },
+  dread:  { name: 'Dread',  units: ['plaguebearer', 'deathknight', 'ghost', 'wight', 'gravepriest', 'reaper'] },
+};
+export const ROLE_KEYS = Object.keys(ROLES);
+export const ROLE_SHARE = 0.2;       // a role counts once it fills this share of your army space
+export const ROLE_BONUS = 0.15;      // health and damage for each counted role beyond the first
+export const roleOf = (type) => ROLE_KEYS.find((r) => ROLES[r].units.includes((UNITS[type] && UNITS[type].legion) || type)) || null;
+export const roleNeed = (save) => Math.ceil(armyCap(save) * ROLE_SHARE);
+export function roleSpace(save) {
+  const out = Object.fromEntries(ROLE_KEYS.map((r) => [r, 0]));
+  for (const [t, n] of Object.entries(tidyArmy(save))) { const r = roleOf(t); if (r) out[r] += n * ARMY_SLOTS[t]; }
+  return out;
+}
+export function activeRoles(save) { const s = roleSpace(save), need = roleNeed(save); return ROLE_KEYS.filter((r) => s[r] >= need); }
+export function roleBonus(save) { return 1 + ROLE_BONUS * Math.max(0, activeRoles(save).length - 1); }
+
+export const COUNTERS = {
+  swarm:  { name: 'Cleaving Blades' },
+  guard:  { name: 'Giant Slayers' },
+  ranged: { name: 'Raised Shields' },
+  dread:  { name: 'Holy Wards' },
+};
+export const COUNTER_DEALS = 0.75;   // a countered summon deals this share of its damage
+export const COUNTER_TAKES = 1.4;    // and takes this much more
+// Which role each zone weakens. The first two zones and the Endless Crypt have none. Dread is not countered until
+// zone 9, by which time there are Dread summons to leave at home.
+const EARLY_COUNTERS = { 3: 'swarm', 4: 'ranged', 5: 'guard', 6: 'swarm', 7: 'ranged', 8: 'guard', 9: 'dread', 10: 'swarm' };
+const LATER_COUNTERS = ['ranged', 'dread', 'guard', 'swarm', 'dread', 'ranged', 'swarm', 'guard'];
+export function counterOf(zone) {
+  if (!zone || zone.endless || zone.id < 3) return null;
+  return EARLY_COUNTERS[zone.id] || LATER_COUNTERS[(zone.id - 11) % LATER_COUNTERS.length];
+}
+export const counterText = (role) => `${COUNTERS[role].name}: your ${ROLES[role].name} summons deal ${Math.round((1 - COUNTER_DEALS) * 100)}% less and take ${Math.round((COUNTER_TAKES - 1) * 100)}% more damage`;
 
 // ---- Skill tree ----
 // Each unit line has: an unlock node (champion souls) and three stat nodes (souls).
@@ -437,23 +478,25 @@ export function totalLevels(save) {
 }
 
 // Power: your army measured the same way as the enemy waves are, so the two can be compared.
-export function playerRating(save) {
+export function playerRating(save, zone) {
   const gm = gearMods(save);
+  const together = roleBonus(save), countered = counterOf(zone);   // given a zone, its counter is taken into account
   const specials = {};
   for (const k of SPECIAL_KEYS) if (hasSpecial(save, k)) specials[SPECIALS[k].unit] = 1;
   let p = 0;
   for (const [t, n] of Object.entries(armyRoster(save))) {
     const base = UNITS[t].legion || t, m = statMods(save, base);
-    p += n * threat(UNITS[t]) * Math.sqrt(m.hp * (1 + gm.hp) * m.dmg * (1 + gm.dmg)) * (specials[base] ? 1.15 : 1);
+    p += n * threat(UNITS[t]) * Math.sqrt(m.hp * (1 + gm.hp) * m.dmg * (1 + gm.dmg)) * (specials[base] ? 1.15 : 1) * together
+      * (countered && roleOf(base) === countered ? Math.sqrt(COUNTER_DEALS / COUNTER_TAKES) : 1);
   }
   return Math.round(p * (1 + gm.crit + gm.lifesteal));
 }
 // The power that usually beats a zone, as measured with tools/pacing.mjs. Shown beside your own power.
 const RATING_ANCHORS = [
-  [1, 155], [2, 263], [3, 374], [4, 757], [5, 1055], [6, 2375], [7, 3270], [8, 4349], [9, 4479], [10, 6580],
-  [11, 7475], [12, 16097], [13, 24722], [14, 27505], [15, 35117], [16, 36171], [17, 40302], [18, 45790], [19, 52500], [20, 62226],
-  [21, 73107], [22, 78209], [23, 85499], [24, 98348], [25, 110144], [26, 120377], [27, 136638], [28, 148935], [29, 169367], [30, 178872],
-  [31, 212220], [32, 218587], [33, 254964], [34, 341990], [35, 352250], [36, 362818], [37, 390189], [38, 449458], [39, 533951], [40, 599002],
+  [1, 155], [2, 327], [3, 355], [4, 809], [5, 1199], [6, 2316], [7, 3255], [8, 4042], [9, 5444], [10, 10877],
+  [11, 11203], [12, 12457], [13, 21692], [14, 24510], [15, 38322], [16, 39472], [17, 40656], [18, 43258], [19, 50752], [20, 82397],
+  [21, 104306], [22, 119491], [23, 155923], [24, 160601], [25, 238989], [26, 246159], [27, 255047], [28, 262698], [29, 270579], [30, 278696],
+  [31, 316676], [32, 353103], [33, 381828], [34, 440374], [35, 584830], [36, 602375], [37, 626599], [38, 663099], [39, 833926], [40, 858944],
 ];
 export function waveRating(zone, wave) {
   const A = RATING_ANCHORS, id = zone.endless ? 24 : zone.id;

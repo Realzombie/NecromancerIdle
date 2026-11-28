@@ -14,8 +14,8 @@ Math.random = rng;
 // reuse the bot's own army building and shopping
 const src = fs.readFileSync(new URL('./pacing.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const body = src.slice(src.indexOf('const ZOMBIES'), src.indexOf('let total = 0;'));
-const makeBot = new Function('D', 'save', 'api', 'process', `const { buyMuster, buyStat, buyUnit, buySpecial, buyLegion, buyPerk } = api;\n${body}\nreturn { spend, spendEssence };`);
-const api = { buyMuster, buyStat, buyUnit, buySpecial, buyLegion, buyPerk };
+const makeBot = new Function('D', 'save', 'api', 'process', `const { zoneUnlocked, buyMuster, buyStat, buyUnit, buySpecial, buyLegion, buyPerk } = api;\n${body}\nreturn { spend, spendEssence };`);
+const api = { zoneUnlocked, buyMuster, buyStat, buyUnit, buySpecial, buyLegion, buyPerk };
 
 function life(startSave, zombies, s0) {
   seed = s0;

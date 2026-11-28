@@ -304,3 +304,11 @@ Will's goal: "something I can play for months and slowly progress". The old buil
 - **Keeping pace** (`TUNING.keepPace` 0.7, `keptPace` in `js/data.js`): every owned summon counts as at least 70% of the best bought HP and damage level of any summon (explained on the skill web node). This makes mixing as good as mono-zombie.
 - `CURVE` now has an anchor per zone, fitted by `tools/fitcurve.mjs` (one life at a time, against the stronger bot). `RATING_ANCHORS` refitted to match. The Sinking Village boss summons 1 stalker every 18s (was 2 every 15s).
 - Bot check (different seed from the fit): about 40 hours of fighting at 1x to reach zones 38-40 around rebirth 38 (zombies-only reached 38, mixed 40), defeats in most lives (a few late lives had none), no permanent stalls. The Sinking Village (zone 14) still holds a bot for 2-3 lives. Early lives are about 25-70 minutes. Bots use no Raise Dead or offline souls, so real play will be faster.
+
+## Nov 28 (later): role bonus and zone counters
+Will's concern: spamming any one summon was as good as mixing. (Keeping pace alone did not change that.)
+- **Roles** (`ROLES` in `js/data.js`): Swarm, Guard, Ranged, Dread. A role counts once it fills a fifth of army space (`ROLE_SHARE`); each counted role after the first gives the whole army +15% health and damage (`ROLE_BONUS`). Every new summon needs a role.
+- **Counters** (`counterOf(zone)`): from zone 3 each zone weakens one role (deals 25% less, takes 40% more). Zones 1-2 and the Endless Crypt have none; Dread is first countered at zone 9. Shown on the map panel and the Army screen; `playerRating(save, zone)` includes the counter.
+- The mixed pacing bot now builds its army around the next zone's counter. `CURVE` and `RATING_ANCHORS` refitted with `tools/fitcurve.mjs`.
+- Equal-souls test (one summon at level 10, others free at 7): best mix beat the best single summon early (1.19 v 1.06), middle (1.55 v 1.37) and late (2.13 v 1.59, relative to all zombies). Not every mix beats every single summon.
+- Whole game, different seed (bots, 1x, no Raise Dead or offline souls): mixed reaches zone 40 at about 39 hours; zombies-only is at zone 34 after 44 hours. The gap is small in the first nine lives (rebirth gates cap both) and grows later. Stubborn spot: zone 25 holds the mixed bot for about four lives. This supersedes the figures above.

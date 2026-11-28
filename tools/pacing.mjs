@@ -19,20 +19,40 @@ const DT = 0.08;
 const ZOMBIES = !!process.env.ZOMBIES;       // the "buff zombies and fill the army" player
 function buildArmy() {
   if (ZOMBIES) { save.army = { zombie: D.armyCap(save) }; return; }
+  // Try a spread of armies built from the best summon of each role, and field the one that rates highest against the
+  // next zone (the rating includes the role bonus and that zone's counter).
+  const zone = D.ZONES.find((z) => !z.endless && !save.cleared[z.id] && zoneUnlocked(save, z.id));
   const own = D.PLAYER_UNITS.filter((u) => D.owned(save, u));
   const worth = (u) => { const m = D.statMods(save, u); return (D.threat(D.UNITS[u]) * Math.sqrt(m.hp * m.dmg)) / D.ARMY_SLOTS[u]; };
-  const front = own.filter((u) => D.UNITS[u].range <= 40).sort((a, b) => worth(b) - worth(a));
-  const back = own.filter((u) => D.UNITS[u].range > 40 && !D.UNITS[u].heal).sort((a, b) => worth(b) - worth(a));
-  // build the army in one go (adding to an empty army would just refill it with zombies)
-  const cap = D.armyCap(save), army = {};
-  let used = 0;
-  const add = (t, share) => { const n = Math.min(Math.floor((cap * share) / D.ARMY_SLOTS[t]), Math.floor((cap - used) / D.ARMY_SLOTS[t])); if (n > 0) { army[t] = (army[t] || 0) + n; used += n * D.ARMY_SLOTS[t]; } };
-  if (back.length) { add(back[0], 0.28); if (back[1]) add(back[1], 0.12); }
-  if (own.includes('gravepriest') && cap >= 20) add('gravepriest', 0.08);
-  if (front[0]) add(front[0], 0.3);
-  if (front[1]) add(front[1], 0.15);
-  if (cap > used) army.zombie = (army.zombie || 0) + (cap - used);
-  save.army = army;
+  const best = D.ROLE_KEYS.map((r) => own.filter((u) => D.roleOf(u) === r).sort((a, b) => worth(b) - worth(a))[0]).filter(Boolean);
+  const cap = D.armyCap(save);
+  const compose = (units, shares) => {
+    const army = {};
+    let used = 0;
+    units.forEach((t, i) => { const n = Math.min(Math.max(1, Math.ceil((cap * shares[i]) / D.ARMY_SLOTS[t])), Math.floor((cap - used) / D.ARMY_SLOTS[t])); if (n > 0) { army[t] = n; used += n * D.ARMY_SLOTS[t]; } });
+    const first = units[0], extra = Math.floor((cap - used) / D.ARMY_SLOTS[first]);
+    if (extra > 0) { army[first] = (army[first] || 0) + extra; used += extra * D.ARMY_SLOTS[first]; }
+    if (cap > used) army.zombie = (army.zombie || 0) + (cap - used);
+    return army;
+  };
+  let pick = { zombie: cap }, top = -1;
+  const consider = (army) => {
+    save.army = army;
+    // a little weight for having both a front line and something that shoots (flyers, healers)
+    const types = Object.keys(army);
+    const balance = types.some((t) => D.UNITS[t].range > 40) && types.some((t) => D.UNITS[t].range <= 40) ? 1.12 : 1;
+    const r = D.playerRating(save, zone) * balance;
+    if (r > top) { top = r; pick = army; }
+  };
+  consider({ zombie: cap });
+  for (let mask = 1; mask < 1 << best.length; mask++) {
+    const set = best.filter((_, i) => mask & (1 << i));
+    for (const lead of set) {
+      const rest = set.filter((u) => u !== lead);
+      consider(compose([lead, ...rest], [rest.length ? Math.max(0.34, 1 - 0.22 * rest.length) : 1, ...rest.map(() => 0.22)]));
+    }
+  }
+  save.army = pick;
 }
 
 // Spend souls: always the cheapest sensible thing next.
