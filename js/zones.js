@@ -15,7 +15,7 @@ export const NEW_ENEMIES = {
   hexwife: foe('Hex Wife', 40, 10, 2.2, 28, 160, { radius: 9, splash: 46, shot: 'venom' }, { robe: true, head: 'pointy', hc: '#2a4a2a', cloth: '#3a5a34', trim: '#a0d060', weapon: 'staff', orb: '#a0ff60', skin: '#c0c890' }),
   mirebrute: foe('Mire Brute', 220, 16, 1.7, 26, 30, { radius: 13, cleave: 40 }, { bulk: 1, head: 'hair', hc: '#3a4a2a', cloth: '#5a5a34', chestBare: true, skin: '#a8a070', weapon: 'club', angry: true }),
   eelking: boss('The Eel King', ['leap', 'curse'], {}, { head: 'crown', cloth: '#2a5a4a', skin: '#a0b880', weapon: 'spear', cape: '#14302a', eye: '#d0ff60' }),
-  mirewitch: boss('Mother Mire', ['volley', 'curse'], { summon: { type: 'bogstalker', n: 2, every: 15 }, splash: 55, shot: 'venom', range: 170 }, { robe: true, head: 'pointy', hc: '#1a3a1a', cloth: '#2a4a24', trim: '#c0e060', weapon: 'staff', orb: '#c0ff40', skin: '#b0c080' }),
+  mirewitch: boss('Mother Mire', ['volley', 'curse'], { summon: { type: 'bogstalker', n: 1, every: 18 }, splash: 55, shot: 'venom', range: 170 }, { robe: true, head: 'pointy', hc: '#1a3a1a', cloth: '#2a4a24', trim: '#c0e060', weapon: 'staff', orb: '#c0ff40', skin: '#b0c080' }),
   bogtroll: boss('The Bog Tyrant', ['slam', 'guard'], { hp: 800 }, { bulk: 3, head: 'horns', hc: '#4a5a2a', cloth: '#3a4a20', chestBare: true, skin: '#8a9a5a', weapon: 'club', angry: true }),
   drowned: boss('The Ferryman', ['smite', 'leap'], {}, { robe: true, head: 'hood', hc: '#18282a', cloth: '#223a3c', trim: '#80c0b0', weapon: 'halberd', skin: '#90a898', eye: '#80ffe0' }),
 

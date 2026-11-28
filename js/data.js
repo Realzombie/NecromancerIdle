@@ -109,6 +109,7 @@ export const TUNING = {
   soulScale: 0.8,            // every soul drop is multiplied by this (rebirths and perks bring the real rate back up)
   costScale: 1.15,           // every soul upgrade cost is multiplied by this (rebirths and Thrift bring it back down)
   raiseCooldownFactor: 0.94, // each Rise level multiplies that unit's cooldown by this
+  keepPace: 0.7,             // every summon counts as at least this share of your best summon's HP and damage levels
   statPerLevel: 0.2,         // HP and damage bonus per level
   wavePause: 3,
   spawnGap: 0.35,
@@ -123,9 +124,15 @@ export const TUNING = {
 // ---- Difficulty ----
 // One smooth curve sets how strong every wave is, so there are no sudden walls. An enemy's own numbers only set its
 // shape (tough or sharp, near or far): the whole wave is scaled so its average member matches the curve.
-// The strength of each zone, fitted to how strong a player really is when they get there (measured with
-// tools/pacing.mjs). [zone, strength]; zones in between are filled in smoothly.
-export const CURVE = { anchors: [[1, 1], [3, 1.42], [4, 1.85], [5, 2.75], [6, 4.4], [8, 9.8], [10, 16], [13, 40], [16, 76], [18, 117], [24, 320], [28, 470], [32, 780], [40, 1700]], wave: 1.07, boss: 1.1, scale: 1 };
+// The strength of each zone, fitted one life at a time to the stronger of two simulated players (zombies only, and
+// a mixed army), aiming for about 30-60 minutes of fighting a life at 1x with some defeats at the front. The jumps
+// at zones 6, 12-13 and 33 match big leaps in player power (new upgrade tiers and the like). [zone, strength]
+export const CURVE = { anchors: [
+  [1, 1], [2, 1.291], [3, 1.668], [4, 2.774], [5, 3.406], [6, 7.294], [7, 9.263], [8, 12.17], [9, 12.84], [10, 13.21],
+  [11, 14.91], [12, 34.16], [13, 91.84], [14, 94.47], [15, 103.1], [16, 110.6], [17, 124.8], [18, 143.2], [19, 167.2], [20, 172],
+  [21, 231.7], [22, 238.3], [23, 247.2], [24, 288.5], [25, 314.8], [26, 326.6], [27, 356.4], [28, 366.6], [29, 427.9], [30, 466.9],
+  [31, 545], [32, 560.6], [33, 964.3], [34, 991.9], [35, 1020], [36, 1049], [37, 1079], [38, 1259], [39, 1374], [40, 1425],
+], wave: 1.07, boss: 1.1, scale: 1 };
 export function zoneStrength(id) {
   const A = CURVE.anchors;
   let i = 0;
@@ -349,8 +356,15 @@ export function owned(save, unit) {
 // Prepared Dead (a rebirth perk) lifts every owned unit's HP and damage chains to a minimum level.
 export function level(save, stat, unit) {
   const base = save.nodes[stat + '_' + unit] || 0;
-  if ((stat === 'hp' || stat === 'dmg') && owned(save, unit)) return Math.max(base, perk(save, 'head'));
+  if ((stat === 'hp' || stat === 'dmg') && owned(save, unit)) return Math.max(base, perk(save, 'head'), keptPace(save, stat));
   return base;
+}
+// The horde learns together: every summon counts as at least a share of your best summon's HP and damage levels,
+// so a new summon is useful at once and a mixed army is not left a whole tier behind.
+export function keptPace(save, stat) {
+  let best = 0;
+  for (const u of PLAYER_UNITS) best = Math.max(best, save.nodes[stat + '_' + u] || 0);
+  return Math.floor(best * TUNING.keepPace);
 }
 // Each rebirth makes upgrades 7% cheaper (down to 40%), and Thrift takes another 4% a level off.
 export function costMul(save) {
@@ -435,7 +449,12 @@ export function playerRating(save) {
   return Math.round(p * (1 + gm.crit + gm.lifesteal));
 }
 // The power that usually beats a zone, as measured with tools/pacing.mjs. Shown beside your own power.
-const RATING_ANCHORS = [[1, 110], [3, 300], [4, 500], [5, 780], [6, 1350], [8, 2700], [10, 4900], [13, 13000], [16, 22000], [18, 32000], [24, 82000], [30, 180000], [40, 540000]];
+const RATING_ANCHORS = [
+  [1, 155], [2, 263], [3, 374], [4, 757], [5, 1055], [6, 2375], [7, 3270], [8, 4349], [9, 4479], [10, 6580],
+  [11, 7475], [12, 16097], [13, 24722], [14, 27505], [15, 35117], [16, 36171], [17, 40302], [18, 45790], [19, 52500], [20, 62226],
+  [21, 73107], [22, 78209], [23, 85499], [24, 98348], [25, 110144], [26, 120377], [27, 136638], [28, 148935], [29, 169367], [30, 178872],
+  [31, 212220], [32, 218587], [33, 254964], [34, 341990], [35, 352250], [36, 362818], [37, 390189], [38, 449458], [39, 533951], [40, 599002],
+];
 export function waveRating(zone, wave) {
   const A = RATING_ANCHORS, id = zone.endless ? 24 : zone.id;
   let i = 0;

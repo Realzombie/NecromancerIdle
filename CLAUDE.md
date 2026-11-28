@@ -298,3 +298,9 @@ Will's goal: "something I can play for months and slowly progress". The old buil
 
 ## Nov 28: Progress button
 - The battle bar has **Auto** (repeats the same wave) and **Progress** (after a win, goes on to the next wave or zone; after a defeat, or when the next zone is rebirth-locked or in Endless, repeats the same wave). Only one can be on (`setAuto(mode)` in `js/main.js`).
+
+## Nov 28: balance after Will's first real save (supersedes the pacing numbers above)
+- Will's save (4 rebirths, about 2 hours of 1x fighting) showed zombies-only walking through: no defeats in 68 fights over rebirths 3-4. The old bot played mixed armies, which were about half as fast, so the curve had been fitted to the weaker strategy. **Always check balance with both `node tools/pacing.mjs 39` and `ZOMBIES=1 node tools/pacing.mjs 39`.**
+- **Keeping pace** (`TUNING.keepPace` 0.7, `keptPace` in `js/data.js`): every owned summon counts as at least 70% of the best bought HP and damage level of any summon (explained on the skill web node). This makes mixing as good as mono-zombie.
+- `CURVE` now has an anchor per zone, fitted by `tools/fitcurve.mjs` (one life at a time, against the stronger bot). `RATING_ANCHORS` refitted to match. The Sinking Village boss summons 1 stalker every 18s (was 2 every 15s).
+- Bot check (different seed from the fit): about 40 hours of fighting at 1x to reach zones 38-40 around rebirth 38 (zombies-only reached 38, mixed 40), defeats in most lives (a few late lives had none), no permanent stalls. The Sinking Village (zone 14) still holds a bot for 2-3 lives. Early lives are about 25-70 minutes. Bots use no Raise Dead or offline souls, so real play will be faster.

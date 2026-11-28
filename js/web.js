@@ -2,7 +2,7 @@
 import {
   UNITS, STATS, TIER, TIER_NAMES, SPECIALS, SPECIAL_KEYS, PLAYER_UNITS, NECRO_TIERS,
   owned, level, statCost, statEffect, tiersDone, hasSpecial, specialReady, lookOf, necroTier, playerRating,
-  UNIT_TREE, gateProgress, gateMet, unitVisible, spellUnlocked, SPELL_UNLOCK_COST, UNIT_REBIRTH, LEGION_MULT, unitRebirthOk, statNeeds, rebirthsOf, legionReady, legionOwned, legionCost,
+  UNIT_TREE, gateProgress, gateMet, unitVisible, spellUnlocked, SPELL_UNLOCK_COST, UNIT_REBIRTH, LEGION_MULT, unitRebirthOk, statNeeds, rebirthsOf, legionReady, legionOwned, legionCost, keptPace, perk, TUNING,
 } from './data.js';
 import { buyUnit, buyStat, buySpecial, buyLegion } from './sim.js';
 import { iconCanvas, lookCanvas } from './render.js';
@@ -170,6 +170,8 @@ export function createWeb({ save, play, onChange }) {
     else if (done) lines.push('Tier complete.');
     else lines.push(`Now: ${statEffect(stat, L, unit)}`, `Next: ${statEffect(stat, L + 1, unit)}`);
     lines.push(`Finishing it evolves the look: ${lookName}.`);
+    const free = keptPace(save, stat);
+    if (!rbLock && free > Math.max(save.nodes[stat + '_' + unit] || 0, perk(save, 'head'))) lines.push(`Keeping pace: counts as level ${free}, ${Math.round(TUNING.keepPace * 100)}% of your best summon.`);
     return {
       icon: iconCanvas('icon_' + S.icon), label: names[stat][tier], badge: done ? 'done' : rbLock ? `Rebirth ${needR}` : `${p}/${TIER.levels}`,
       state: done ? 'maxed' : locked || rbLock ? 'locked' : can ? 'avail' : 'ready',
