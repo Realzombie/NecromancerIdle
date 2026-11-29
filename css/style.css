@@ -314,6 +314,8 @@ button.big.alt2:active { box-shadow: 0 2px 0 #6e4a20; }
 .spellbtn canvas { max-width: 70%; max-height: 70%; width: auto; height: auto; image-rendering: pixelated; position: relative; z-index: 1; }
 .spellbtn i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, 0.6); z-index: 2; }
 .spellbtn.ready { border-color: var(--accent); animation: glow 1.4s ease-in-out infinite; }
+.spellbtn.autocast { font: inherit; font-size: 0.62em; font-weight: 700; line-height: 1.1; color: var(--text); }
+.spellbtn.autocast.on { background: var(--accent); color: #12200c; border-color: var(--accent); }
 
 .arm-slots { grid-template-columns: repeat(4, 1fr); }
 

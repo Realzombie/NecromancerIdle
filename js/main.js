@@ -415,10 +415,31 @@ $('btn-speed').onclick = () => {
 };
 
 // Raise Dead: one button per summon, only once the unlock is bought in the skill web.
+// Autocast (remembered on this device) casts each one as soon as it is ready, while there is something to fight.
+let autoCast = false;
+try { autoCast = localStorage.getItem('necro_autocast') === '1'; } catch (e) { /* ignore */ }
+function autoCastSpells() {
+  if (!autoCast || !spellBtns.length || !battle.alive('enemy')) return;
+  for (const s of spellBtns) if (battle.castSpell(s.type)) play('raise');
+}
 function buildSpellBar() {
   spellBar.innerHTML = '';
   spellBtns = [];
   if (!spellUnlocked(save)) return;
+  const auto = document.createElement('button');
+  auto.className = 'spellbtn autocast';
+  const paintAuto = () => {
+    auto.classList.toggle('on', autoCast);
+    auto.innerHTML = 'Auto<br>cast<br>' + (autoCast ? 'on' : 'off');
+    auto.title = 'Cast Raise Dead automatically';
+  };
+  auto.onclick = () => {
+    autoCast = !autoCast;
+    try { localStorage.setItem('necro_autocast', autoCast ? '1' : '0'); } catch (e) { /* ignore */ }
+    paintAuto();
+  };
+  paintAuto();
+  spellBar.appendChild(auto);
   for (const type of battle.raiseTypes()) {
     const b = document.createElement('button');
     b.className = 'spellbtn';
@@ -454,6 +475,7 @@ function frame(now) {
       }
       const steps = speed * 2;
       for (let i = 0; i < steps; i++) battle.update(dt / 2);
+      autoCastSpells();
       drainSounds(battle);
       if (battle.result === 'clear' && battle.zoneTaken) {
         victory = { t: 0, parts: [] };

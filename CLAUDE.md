@@ -312,3 +312,6 @@ Will's concern: spamming any one summon was as good as mixing. (Keeping pace alo
 - The mixed pacing bot now builds its army around the next zone's counter. `CURVE` and `RATING_ANCHORS` refitted with `tools/fitcurve.mjs`.
 - Equal-souls test (one summon at level 10, others free at 7): best mix beat the best single summon early (1.19 v 1.06), middle (1.55 v 1.37) and late (2.13 v 1.59, relative to all zombies). Not every mix beats every single summon.
 - Whole game, different seed (bots, 1x, no Raise Dead or offline souls): mixed reaches zone 40 at about 39 hours; zombies-only is at zone 34 after 44 hours. The gap is small in the first nine lives (rebirth gates cap both) and grows later. Stubborn spot: zone 25 holds the mixed bot for about four lives. This supersedes the figures above.
+
+## Nov 29: Raise Dead autocast
+- The first button in the spell bar is **Autocast on/off** (`autoCastSpells` in `js/main.js`, remembered as `necro_autocast`). It casts every ready Raise Dead while enemies are on the field. The pacing bots still use no Raise Dead, so real play is easier than their numbers.
